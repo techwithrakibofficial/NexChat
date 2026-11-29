@@ -1,11 +1,14 @@
 # NexChat Roadmap
 
 ## Phase 0 — Foundation (current)
-- [ ] Commit the Flutter Android runner; stop regenerating it after bootstrap.
-- [ ] Configure stable release signing from GitHub Actions secrets.
-- [ ] Enforce formatting, static analysis and tests as blocking CI checks.
+- [ ] Ensure the complete Flutter Android runner, including Gradle wrapper scripts/JAR, is tracked and reproducible.
+- [x] Configure stable release-signing repository Actions secrets (owner confirmed all four names are set; CI validation pending).
+- [x] Enforce formatting, static analysis and tests as blocking CI workflow steps (passing status not yet verified).
 - [x] Establish centralized design tokens for color, spacing, radii, motion and typography.
 - [x] Maintain HANDOFF.md and this roadmap.
+- [ ] Resolve the current Actions run conclusion `action_required`, then obtain a green CI run.
+- [ ] Produce signed universal and ABI APKs and verify checksums.
+- [ ] Install the signed APK over the previous build without uninstalling; verify app data remains.
 - Done-check: CI green; signed APK installs over the previous build without uninstall.
 
 ## Phase 1 — Accounts and profiles
