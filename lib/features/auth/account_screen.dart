@@ -186,9 +186,7 @@ class _AccountScreenState extends State<AccountScreen> {
                               : () => _run(() async {
                                   await _auth.signOut();
                                   if (mounted) {
-                                    _message(
-                                      'You have been signed out.',
-                                    );
+                                    _message('You have been signed out.');
                                   }
                                 }),
                           child: const Text('Sign out'),
