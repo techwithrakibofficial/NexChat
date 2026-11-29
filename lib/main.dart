@@ -9,6 +9,7 @@ import 'core/design_system/glass.dart';
 import 'core/motion/tokens.dart';
 import 'data/store.dart';
 import 'features/chat/chat_screen.dart';
+import 'features/chat/cloud_home_screen.dart';
 
 final store = LocalStore();
 final recoveryRequired = ValueNotifier<bool>(false);
@@ -276,8 +277,33 @@ class _WelcomeState extends ConsumerState<Welcome> {
   }
 }
 
-class AccountEntry extends StatelessWidget {
+class AccountEntry extends StatefulWidget {
   const AccountEntry({super.key});
+
+  @override
+  State<AccountEntry> createState() => _AccountEntryState();
+}
+
+class _AccountEntryState extends State<AccountEntry> {
+  StreamSubscription<AuthState>? subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    if (authStartupError == null) {
+      subscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
+        if (mounted) setState(() {});
+      }, onError: (Object _) {
+        if (mounted) setState(() {});
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    subscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -292,7 +318,8 @@ class AccountEntry extends StatelessWidget {
         ),
       );
     }
-    return const AccountScreen();
+    final user = Supabase.instance.client.auth.currentUser;
+    return user == null ? const AccountScreen() : const CloudHomeScreen();
   }
 }
 
