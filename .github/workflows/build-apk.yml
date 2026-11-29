@@ -38,6 +38,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
       - name: Prepare formatted sources and Android Gradle wrapper
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -68,9 +71,6 @@ jobs:
 
       - name: Validate Supabase migration safety
         run: python3 -m unittest tool/test_supabase_migration.py
-
-      - name: Install Flutter dependencies
-        run: flutter pub get
 
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test

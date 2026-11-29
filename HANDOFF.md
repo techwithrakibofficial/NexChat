@@ -21,7 +21,7 @@ Updated: 2026-11-29
 - README, ROADMAP and backend setup documentation updated.
 
 ## CI
-- Run #51 failed on the initial account-routing compile/lint pass. Run #52 was a successful push build of the Phase 0 merge on `main`, not this Phase 1 branch. Phase 1 has a dedicated push trigger. Run #53 passed migration static checks, dependency install and formatting, but analyze failed on 10 `curly_braces_in_flow_control_structures` infos in cloud_home_screen.dart. CI now applies the official Dart quick-fix before formatting; latest verification is pending.
+- Run #51 failed on the initial account-routing compile/lint pass. Run #52 was a successful push build of the Phase 0 merge on `main`, not this Phase 1 branch. Phase 1 has a dedicated push trigger. Run #53 passed migration static checks, dependency install and formatting, but analyze failed on 10 `curly_braces_in_flow_control_structures` infos in cloud_home_screen.dart. Run #54 failed because `dart fix` was invoked before dependencies were installed and was passed multiple paths; run #55 then exposed 10 unchanged curly-brace infos because `flutter_lints` could not resolve at that point. The workflow now installs Flutter dependencies before its auto-fix/format preparation step. Run #56 is the next verification; analyze, tests and APK build remain unverified.
 - Cloud chat integration commits after Run #40 require a fresh CI run. Do not infer those commits are built or tested from the earlier run.
 - Release APK signature verification with Android apksigner and physical device install/update remain pending.
 
