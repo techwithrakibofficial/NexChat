@@ -6,7 +6,13 @@ Updated: 2026-11-29
 - Branch: `phase-1-auth-first-foundation`
 - Draft PR #3: https://github.com/techwithrakibofficial/NexChat/pull/3
 - Base: `main`
-- Keep the PR unmerged until CI, SQL/RLS tests and owner device verification pass.
+- Keep the PR unmerged until hosted Supabase migration/RLS checks and owner device acceptance pass.
+
+## Phase 0 — completed CI/build verification
+- PR #1 was merged into `main`; merge commit: `8268ae7431aeadd4327ea65bc69be97b8409f51c`.
+- Phase 0 Actions run #33 (`46235873990`) passed formatting, analysis, tests, signing-secret validation, universal/ABI APK build and artifact upload.
+- Phase 0 artifact SHA-256 checksums and JAR/v1 signatures were verified with `jarsigner`; this was not a full Android `apksigner` v2/v3 verification.
+- Physical-device install/update and app-data retention checks remain owner actions.
 
 ## Implemented in Phase 1 branch
 - App starts at Supabase account entry; signed-in users are routed to CloudHomeScreen.
@@ -20,12 +26,13 @@ Updated: 2026-11-29
 - Static migration validation and pgTAP schema/RLS smoke tests are included.
 - README, ROADMAP and backend setup documentation updated.
 
-## CI
-- Run #56 (ID `46243477427`, commit `8f996adb2556ea6564c5a6665338dcbc4d47df15`) completed successfully: migration static validation, Dart formatting, `flutter analyze --fatal-infos --fatal-warnings`, unit/widget tests, signing-secret/keytool validation, universal release APK and three ABI APK builds, and artifact upload all passed. Artifact: `NexChat-APKs` (14-day retention).
-- The workflow's preparation step created a follow-up formatting/wrapper commit `fa42fb2fb900d28e4e26db5952957bf7b6230c93` while Run #56 was executing. GitHub Actions did not start another run for that bot-authored push, so the latest branch HEAD still needs its own CI verification.
-- Run #56 logged non-fatal Android NDK mismatch warnings: plugins require NDK `27.0.12077973`, while the project was using Flutter's default NDK `26.3.11579264`. `tool/configure_android.py` now pins the required NDK version before build.
-- The workflow also logged non-fatal `Already watching path` messages; APK builds still completed. Investigate only if they recur as build failures.
-- Release APK signature verification with Android `apksigner` and physical device install/update remain pending.
+## CI verification
+- Run #56 (ID `46243477427`, commit `8f996adb2556ea6564c5a6665338dcbc4d47df15`) passed migration static validation, Dart formatting, `flutter analyze --fatal-infos --fatal-warnings`, unit/widget tests, signing-secret/keytool validation, universal release APK and three ABI APK builds, and artifact upload.
+- Run #57 (ID `46244611908`, commit `e9236dd1f58cb2a39953ab86bdd41988a9ba11d5`) also passed all of those steps.
+- Run #57 artifact: `NexChat-APKs`, artifact ID `15303408507`, expires 2026-12-13.
+- Run #57 confirmed NDK `27.0.12077973` is installed and used by the Android build.
+- The workflow's preparation step made a formatting/wrapper commit after each successful run. The current branch HEAD was updated by this automation; its own exact HEAD must still be checked for a fresh CI run because bot-authored pushes do not trigger another run.
+- Non-fatal Flutter watcher messages (`Already watching path`) and GitHub action Node 20 deprecation warnings appeared; APK builds still succeeded.
 
 ## Backend owner action
 The migration `supabase/migrations/202611290001_phase1_social_messaging.sql` is committed but has NOT been applied to the hosted Supabase project. Use a disposable staging project first. Follow `PHASE1_BACKEND_SETUP.md`. Never put service_role keys in the client, GitHub files or chat.
@@ -35,6 +42,7 @@ The migration `supabase/migrations/202611290001_phase1_social_messaging.sql` is 
 - Real two-account end-to-end verification.
 - Offline cache/outbox, delivery/read receipts, typing/presence, media UI, push, groups, calls and E2EE.
 - Independent security review or production readiness.
+- Android apksigner v2/v3 verification of the current Phase 1 artifact and physical-device install/update.
 
 ## Owner device verification
 After a new signed APK is available, install/update without uninstalling and test:
