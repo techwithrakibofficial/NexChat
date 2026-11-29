@@ -59,17 +59,15 @@ jobs:
           import os
           from pathlib import Path
           def esc(value):
-              return value.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r').replace('=', '\\=').replace(':', '\\:')
+              return value.replace('\\\\', '\\\\\\\\').replace('\\n', '\\\\n').replace('\\r', '\\\\r').replace('=', '\\\\=').replace(':', '\\\\:')
           values = {
               'storeFile': 'release.jks',
               'storePassword': os.environ['KEYSTORE_PASSWORD'],
               'keyAlias': os.environ['KEY_ALIAS'],
               'keyPassword': os.environ['KEY_PASSWORD'],
           }
-          Path('android/key.properties').write_text(''.join(f'{key}={esc(value)}\n' for key, value in values.items()))
+          Path(os.environ['RUNNER_TEMP'] + '/key.properties').write_text(''.join(f'{key}={esc(value)}\\n' for key, value in values.items()))
           PY
-          mkdir -p android
-          mv android-release.jks android/release.jks
 
       - name: Generate Android runner once and commit it
         env:
