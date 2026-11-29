@@ -21,9 +21,11 @@ Updated: 2026-11-29
 - README, ROADMAP and backend setup documentation updated.
 
 ## CI
-- Run #51 failed on the initial account-routing compile/lint pass. Run #52 was a successful push build of the Phase 0 merge on `main`, not this Phase 1 branch. Phase 1 has a dedicated push trigger. Run #53 passed migration static checks, dependency install and formatting, but analyze failed on 10 `curly_braces_in_flow_control_structures` infos in cloud_home_screen.dart. Run #54 failed because `dart fix` was invoked before dependencies were installed and was passed multiple paths; run #55 then exposed 10 unchanged curly-brace infos because `flutter_lints` could not resolve at that point. The workflow now installs Flutter dependencies before its auto-fix/format preparation step. Run #56 is the next verification; analyze, tests and APK build remain unverified.
-- Cloud chat integration commits after Run #40 require a fresh CI run. Do not infer those commits are built or tested from the earlier run.
-- Release APK signature verification with Android apksigner and physical device install/update remain pending.
+- Run #56 (ID `46243477427`, commit `8f996adb2556ea6564c5a6665338dcbc4d47df15`) completed successfully: migration static validation, Dart formatting, `flutter analyze --fatal-infos --fatal-warnings`, unit/widget tests, signing-secret/keytool validation, universal release APK and three ABI APK builds, and artifact upload all passed. Artifact: `NexChat-APKs` (14-day retention).
+- The workflow's preparation step created a follow-up formatting/wrapper commit `fa42fb2fb900d28e4e26db5952957bf7b6230c93` while Run #56 was executing. GitHub Actions did not start another run for that bot-authored push, so the latest branch HEAD still needs its own CI verification.
+- Run #56 logged non-fatal Android NDK mismatch warnings: plugins require NDK `27.0.12077973`, while the project was using Flutter's default NDK `26.3.11579264`. `tool/configure_android.py` now pins the required NDK version before build.
+- The workflow also logged non-fatal `Already watching path` messages; APK builds still completed. Investigate only if they recur as build failures.
+- Release APK signature verification with Android `apksigner` and physical device install/update remain pending.
 
 ## Backend owner action
 The migration `supabase/migrations/202611290001_phase1_social_messaging.sql` is committed but has NOT been applied to the hosted Supabase project. Use a disposable staging project first. Follow `PHASE1_BACKEND_SETUP.md`. Never put service_role keys in the client, GitHub files or chat.

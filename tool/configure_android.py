@@ -8,6 +8,7 @@ gradle = gradle_path.read_text()
 gradle = gradle.replace(
     "minSdk = flutter.minSdkVersion",
     "minSdk = 23",
+).replace("ndkVersion = flutter.ndkVersion", "ndkVersion = \"27.0.12077973\""
 ).replace("com.nexchat.nexchat", "com.nexchat.app")
 
 properties_path = android / "key.properties"
