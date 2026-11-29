@@ -36,7 +36,7 @@ Future<void> main() async {
       }, onError: (Object _) {});
     } catch (_) {
       authStartupError =
-          'Account services could not start. Restart NexChat to retry. Offline demo is available.';
+          'Account services could not start. Check your internet connection and restart NexChat.';
     }
     final light = await store.setting('light') == 'true';
     final reduced = await store.setting('reduced') == 'true';
@@ -283,13 +283,13 @@ class AccountEntry extends StatelessWidget {
   Widget build(BuildContext context) {
     if (authStartupError != null) {
       return Scaffold(
-      appBar: AppBar(title: const Text('Account unavailable')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(authStartupError!),
+        appBar: AppBar(title: const Text('Account unavailable')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(authStartupError!),
+          ),
         ),
-      ),
       );
     }
     return const AccountScreen();
