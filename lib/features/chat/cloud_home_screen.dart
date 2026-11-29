@@ -120,8 +120,9 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
           if (conv == null) return const SizedBox.shrink();
           final members = (conv['conversation_members'] as List<dynamic>? ?? [])
               .cast<Map<String, dynamic>>();
-          final other = members.where((member) =>
-              member['user_id'] != Supabase.instance.client.auth.currentUser?.id).firstOrNull;
+          final others = members.where((member) =>
+              member['user_id'] != Supabase.instance.client.auth.currentUser?.id).toList();
+          final other = others.isEmpty ? null : others.first;
           final otherProfile = other?['profiles'] as Map<String, dynamic>?;
           final title = (conv['title'] as String?) ??
               (otherProfile?['display_name'] as String?) ??
