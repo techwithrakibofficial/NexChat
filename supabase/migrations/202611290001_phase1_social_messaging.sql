@@ -137,15 +137,22 @@ create policy "friend request participants read" on public.friend_requests
 for select to authenticated using (
   sender_id = (select auth.uid()) or receiver_id = (select auth.uid())
 );
+create or replace function public.is_blocked_between(user_a uuid, user_b uuid)
+returns boolean language sql stable security definer set search_path = '' as $
+  select exists (
+    select 1 from public.user_blocks b
+    where (b.blocker_id = user_a and b.blocked_id = user_b)
+       or (b.blocker_id = user_b and b.blocked_id = user_a)
+  );
+$;
+revoke all on function public.is_blocked_between(uuid, uuid) from public;
+grant execute on function public.is_blocked_between(uuid, uuid) to authenticated;
+
 drop policy if exists "users send own friend requests" on public.friend_requests;
 create policy "users send own friend requests" on public.friend_requests
 for insert to authenticated with check (
   sender_id = (select auth.uid()) and receiver_id <> (select auth.uid())
-  and not exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = (select auth.uid()) and b.blocked_id = receiver_id)
-       or (b.blocker_id = receiver_id and b.blocked_id = (select auth.uid()))
-  )
+  and not public.is_blocked_between((select auth.uid()), receiver_id)
 );
 drop policy if exists "request recipient responds" on public.friend_requests;
 create policy "request recipient responds" on public.friend_requests
