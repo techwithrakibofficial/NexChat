@@ -43,3 +43,15 @@ Updated: 2026-11-29
 - Approve/authorize the blocked GitHub Actions run if GitHub presents an approval control.
 - Perform physical-device install-over-update and auth deep-link tests; report results.
 - Do not share keystore files, passwords, or GitHub access tokens in chat.
+
+
+## Phase 1 — auth-first and backend foundation (2026-11-29)
+
+Branch: `phase-1-auth-first-foundation`
+
+- Removed the onboarding/demo entry route from the app's initial navigation; the app now opens the Supabase account screen.
+- Removed the offline-demo shortcut from the account screen and removed the misleading offline-demo startup fallback.
+- Added `supabase/migrations/202611290001_phase1_social_messaging.sql` with profiles, friend requests, blocks, direct conversations, membership, messages, private media storage, membership-aware RLS and a direct-conversation RPC.
+- Added `PHASE1_BACKEND_SETUP.md` with manual Supabase setup and acceptance gates.
+
+Important: the hosted Supabase database has NOT been migrated by this GitHub change. Flutter chat still uses the old local store in unreachable legacy screens; real cloud chat UI, profile/friend flows, media UI, notifications, calls and E2EE are NOT complete. Do not claim production-ready messaging or security certification. CI and SQL/RLS verification are pending.
