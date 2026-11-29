@@ -54,7 +54,7 @@ jobs:
           done
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexchat-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/nexchat-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          cp "$RUNNER_TEMP/nexchat-release.jks" android-release.jks
+          cp "$RUNNER_TEMP/nexchat-release.jks" "$RUNNER_TEMP/release.jks"
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -80,6 +80,8 @@ jobs:
           if [ ! -d android ]; then
             flutter create --platforms=android --org com.nexchat --project-name nexchat --no-pub /tmp/nexchat_runner
             cp -R /tmp/nexchat_runner/android ./android
+            cp "$RUNNER_TEMP/key.properties" android/key.properties
+            cp "$RUNNER_TEMP/release.jks" android/release.jks
             python3 tool/configure_android.py
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -87,6 +89,8 @@ jobs:
             git commit -m "build(android): commit Flutter Android runner"
             git push origin "HEAD:${BRANCH}"
           else
+            cp "$RUNNER_TEMP/key.properties" android/key.properties
+            cp "$RUNNER_TEMP/release.jks" android/release.jks
             python3 tool/configure_android.py
           fi
 
