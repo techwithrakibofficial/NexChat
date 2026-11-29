@@ -54,6 +54,7 @@ jobs:
             sed -i '/^gradle-wrapper.jar$/d; /^\/gradlew$/d; /^\/gradlew.bat$/d' android/.gitignore
           fi
           python3 tool/configure_android.py
+          dart fix --apply lib test
           dart format lib test
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
