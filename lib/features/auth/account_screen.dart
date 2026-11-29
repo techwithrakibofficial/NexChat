@@ -7,8 +7,7 @@ import 'auth_validation.dart';
 
 /// Account operations stay separate from the offline sample conversations.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.onDemo});
-  final VoidCallback onDemo;
+  const AccountScreen({super.key});
 
   @override
   State<AccountScreen> createState() => _AccountScreenState();
@@ -178,7 +177,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Account connected. Conversations are still an offline demo and are shared on this device. Online messaging is not enabled yet.',
+                          'Your account is signed in. Cloud messaging is not available yet; your account details are kept separate from local demo data.',
                         ),
                         const SizedBox(height: 20),
                         OutlinedButton(
@@ -188,7 +187,7 @@ class _AccountScreenState extends State<AccountScreen> {
                                   await _auth.signOut();
                                   if (mounted) {
                                     _message(
-                                      'Signed out. Offline demo messages remain on this device.',
+                                      'You have been signed out.',
                                     );
                                   }
                                 }),
@@ -372,11 +371,6 @@ class _AccountScreenState extends State<AccountScreen> {
                             ),
                           ),
                         ),
-                      const Divider(height: 32),
-                      OutlinedButton(
-                        onPressed: _busy ? null : widget.onDemo,
-                        child: const Text('Explore offline demo'),
-                      ),
                     ],
                   ),
                 ),
