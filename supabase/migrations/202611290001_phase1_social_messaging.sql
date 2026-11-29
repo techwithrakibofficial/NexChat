@@ -204,6 +204,30 @@ with check (
   sender_id = (select auth.uid()) and public.is_conversation_member(conversation_id)
 );
 
+-- Friend-request decisions are made through a constrained RPC so a client
+-- cannot rewrite participants or other immutable request fields.
+create or replace function public.respond_to_friend_request(request_id uuid, accept_request boolean)
+returns void language plpgsql security definer set search_path = '' as $
+declare
+  request_row public.friend_requests%rowtype;
+begin
+  if auth.uid() is null then raise exception 'Authentication required'; end if;
+  select * into request_row from public.friend_requests
+    where id = request_id and receiver_id = auth.uid() and status = 'pending'
+    for update;
+  if not found then raise exception 'Request unavailable'; end if;
+  if public.is_blocked_between(auth.uid(), request_row.sender_id) then
+    raise exception 'Request unavailable';
+  end if;
+  update public.friend_requests
+    set status = case when accept_request then 'accepted' else 'declined' end
+    where id = request_id;
+end;
+$;
+revoke all on function public.respond_to_friend_request(uuid, boolean) from public;
+grant execute on function public.respond_to_friend_request(uuid, boolean) to authenticated;
+revoke update on public.friend_requests from authenticated;
+
 -- The RPC is the only client path for creating a direct conversation.
 create or replace function public.create_direct_conversation(target_user_id uuid)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -218,11 +242,15 @@ begin
   if target_user_id is null or target_user_id = caller then
     raise exception 'Invalid recipient';
   end if;
-  if exists (
-    select 1 from public.user_blocks b
-    where (b.blocker_id = caller and b.blocked_id = target_user_id)
-       or (b.blocker_id = target_user_id and b.blocked_id = caller)
-  ) then raise exception 'Conversation is unavailable'; end if;
+  if public.is_blocked_between(caller, target_user_id) then
+    raise exception 'Conversation is unavailable';
+  end if;
+  if not exists (
+    select 1 from public.friend_requests f
+    where ((f.sender_id = caller and f.receiver_id = target_user_id)
+        or (f.sender_id = target_user_id and f.receiver_id = caller))
+      and f.status = 'accepted'
+  ) then raise exception 'Accept a friend request before starting a conversation'; end if;
 
   first_id := least(caller, target_user_id);
   second_id := greatest(caller, target_user_id);
