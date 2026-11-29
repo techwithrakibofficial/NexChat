@@ -2,56 +2,40 @@
 
 Updated: 2026-11-29
 
-## Done (verified from repository or owner-provided confirmation)
-- Supabase email/password authentication and encrypted auth-session storage are present.
-- Local SQLite demo chat and existing glass primitives are present; chats are local-only, not cloud messaging.
-- Phase 0 branch exists from main commit `704896694a977d813d99c98e3d207b7d0380ca26`.
-- PR #1 is open: https://github.com/techwithrakibofficial/NexChat/pull/1
-- Centralized design tokens, README updates, HANDOFF.md and ROADMAP.md are committed.
-- CI workflow defines strict Dart format, Flutter analyze and test gates, and signed universal/ABI APK artifact steps.
-- Owner reports all four repository Actions secrets were successfully configured: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Secret values must never be copied into repository files, logs or chat.
+## Current branch and PR
+- Branch: `phase-1-auth-first-foundation`
+- Draft PR #3: https://github.com/techwithrakibofficial/NexChat/pull/3
+- Base: `main`
+- Keep the PR unmerged until CI, SQL/RLS tests and owner device verification pass.
 
-## In progress / verified blockers
-- Latest PR head at this handoff: `7a5545689849e13905c760181dc54dd02a623c5f`.
-- Actions run #25 (run ID `46233709794`) completed with `action_required`. Run #28 (run ID `46235618290`) then failed at strict Dart formatting: nine existing Dart files needed formatting. Flutter setup and dependency installation succeeded; analysis, tests, signing and APK build were skipped. The workflow has now been updated to format sources and ensure the Android Gradle wrapper scripts/JAR are tracked before strict checks. This fix is committed as `7a5545689849e13905c760181dc54dd02a623c5f`, but its execution and outcome are not yet verified.
-- Android project files exist on the phase branch. Gradle wrapper scripts/JAR were absent and ignored. The latest workflow change now generates these from Flutter 3.32.8 when missing, removes the ignore rules and force-adds the wrapper files; this bootstrap is pending execution.
-- Release APK compilation, artifact upload, checksum verification and install-over-update have not been verified.
-- The app structure is not yet fully feature-first; refactor incrementally with tests.
+## Implemented in Phase 1 branch
+- App starts at Supabase account entry; signed-in users are routed to CloudHomeScreen.
+- Account screen retains sign-up/sign-in, confirmation resend, password reset and logout.
+- Added Supabase data service for profile, user search, friend requests, conversation creation and text messages.
+- Added cloud inbox, people search/friend requests, profile edit and realtime text chat UI.
+- Added migration for profiles, friend requests, blocks, conversations, membership, messages and private chat-media bucket.
+- RLS scopes conversation and message access to members. Direct conversation RPC checks for an accepted friend request and mutual block status.
+- Friend request response uses a constrained RPC; direct table updates are revoked for authenticated clients.
+- README, ROADMAP and backend setup documentation updated.
 
-## Next steps
-1. Run the updated workflow and verify it formats Dart sources and commits the complete Android Gradle wrapper.
-2. Run strict formatting, analysis and tests; fix genuine failures without weakening checks.
-4. Verify the keystore secrets by observing the CI keystore validation step (never print secret values).
-5. Build and download the signed universal and ABI APK artifacts; verify SHA-256 checksums.
-6. Have the owner install the APK over the prior app build and test auth deep links and core flows on a physical Android device.
-7. Merge PR #1 only after green required checks and successful install-over-update verification.
+## CI
+- Earlier Run #40 on commit `8ccaf16` passed format, analyze and unit/widget tests; signed APK compilation was still running at the last check.
+- Cloud chat integration commits after Run #40 require a fresh CI run. Do not infer those commits are built or tested from the earlier run.
+- Release APK signature verification with Android apksigner and physical device install/update remain pending.
 
-## Decisions
-- No service-role key or other privileged Supabase secret belongs in the app or repository.
-- Release signing is mandatory; CI must fail rather than silently fall back to a transient debug certificate.
-- Android application ID is `com.nexchat.app`, minSdk 23; Flutter is pinned to 3.32.8 and Java 17.
-- No backend schema, fake realtime behavior, or unverified product capability is added in Phase 0.
-- Low-end hardware auto-detection is deferred until a reliable supported signal can be validated; Reduce Effects remains user-controlled.
+## Backend owner action
+The migration `supabase/migrations/202611290001_phase1_social_messaging.sql` is committed but has NOT been applied to the hosted Supabase project. Use a disposable staging project first. Follow `PHASE1_BACKEND_SETUP.md`. Never put service_role keys in the client, GitHub files or chat.
 
-## Known limitations
-- Auth callback and release update installation still require real-device checks.
-- `lib/main.dart` remains the existing composition root and needs incremental feature-first extraction in a separately testable change.
-- Existing demo data remains local-only and must not be mistaken for cloud messaging.
-- Secrets are configured per owner confirmation, but their successful use by CI is not yet verified.
+## Not complete / do not claim
+- Hosted database migration and automated SQL/RLS negative tests.
+- Real two-account end-to-end verification.
+- Offline cache/outbox, delivery/read receipts, typing/presence, media UI, push, groups, calls and E2EE.
+- Independent security review or production readiness.
 
-## Owner actions still required
-- Approve/authorize the blocked GitHub Actions run if GitHub presents an approval control.
-- Perform physical-device install-over-update and auth deep-link tests; report results.
-- Do not share keystore files, passwords, or GitHub access tokens in chat.
-
-
-## Phase 1 — auth-first and backend foundation (2026-11-29)
-
-Branch: `phase-1-auth-first-foundation`
-
-- Removed the onboarding/demo entry route from the app's initial navigation; the app now opens the Supabase account screen.
-- Removed the offline-demo shortcut from the account screen and removed the misleading offline-demo startup fallback.
-- Added `supabase/migrations/202611290001_phase1_social_messaging.sql` with profiles, friend requests, blocks, direct conversations, membership, messages, private media storage, membership-aware RLS and a direct-conversation RPC.
-- Added `PHASE1_BACKEND_SETUP.md` with manual Supabase setup and acceptance gates.
-
-Important: the hosted Supabase database has NOT been migrated by this GitHub change. Flutter chat still uses the old local store in unreachable legacy screens; real cloud chat UI, profile/friend flows, media UI, notifications, calls and E2EE are NOT complete. Do not claim production-ready messaging or security certification. CI and SQL/RLS verification are pending.
+## Owner device verification
+After a new signed APK is available, install/update without uninstalling and test:
+1. Create two distinct accounts and verify both emails.
+2. Sign in/out and restart to verify secure session behavior.
+3. Search users; send, accept and decline friend requests.
+4. Open a direct chat only after accepted friendship; send/receive in real time on two devices.
+5. Verify non-members and blocked users cannot access conversations or media.
