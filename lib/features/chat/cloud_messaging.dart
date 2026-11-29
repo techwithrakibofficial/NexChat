@@ -40,9 +40,10 @@ class CloudMessaging {
   }
 
   Future<void> respondToRequest(String requestId, bool accept) async {
-    await client.from('friend_requests').update({
-      'status': accept ? 'accepted' : 'declined',
-    }).eq('id', requestId).eq('receiver_id', userId);
+    await client.rpc(
+      'respond_to_friend_request',
+      params: {'request_id': requestId, 'accept_request': accept},
+    );
   }
 
   Future<String> openDirectConversation(String otherUserId) async {
