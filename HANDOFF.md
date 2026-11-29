@@ -12,16 +12,15 @@ Updated: 2026-11-29
 - Owner reports all four repository Actions secrets were successfully configured: KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Secret values must never be copied into repository files, logs or chat.
 
 ## In progress / verified blockers
-- Latest PR head at this handoff: `2e2668024361df9b52dcac7b6f8f9940fd1b230c`.
-- The associated Actions run #25 (run ID `46233709794`) completed with conclusion `action_required`; no jobs were returned for that run. This is not a green CI result. The run needs investigation/approval in GitHub Actions before build verification can continue.
-- Android project files exist on the phase branch, but `android/gradlew`, `android/gradlew.bat` and `android/gradle/wrapper/gradle-wrapper.jar` are not tracked. The Android .gitignore currently excludes them. Verify/fix wrapper availability before claiming the runner is fully reproducible.
+- Latest PR head at this handoff: `7a5545689849e13905c760181dc54dd02a623c5f`.
+- Actions run #25 (run ID `46233709794`) completed with `action_required`. Run #28 (run ID `46235618290`) then failed at strict Dart formatting: nine existing Dart files needed formatting. Flutter setup and dependency installation succeeded; analysis, tests, signing and APK build were skipped. The workflow has now been updated to format sources and ensure the Android Gradle wrapper scripts/JAR are tracked before strict checks. This fix is committed as `7a5545689849e13905c760181dc54dd02a623c5f`, but its execution and outcome are not yet verified.
+- Android project files exist on the phase branch. Gradle wrapper scripts/JAR were absent and ignored. The latest workflow change now generates these from Flutter 3.32.8 when missing, removes the ignore rules and force-adds the wrapper files; this bootstrap is pending execution.
 - Release APK compilation, artifact upload, checksum verification and install-over-update have not been verified.
 - The app structure is not yet fully feature-first; refactor incrementally with tests.
 
 ## Next steps
-1. Resolve the Actions `action_required` gate and inspect the resulting job logs.
-2. Ensure the Android Gradle wrapper scripts/JAR are available to CI and committed reproducibly.
-3. Run strict formatting, analysis and tests; fix genuine failures without weakening checks.
+1. Run the updated workflow and verify it formats Dart sources and commits the complete Android Gradle wrapper.
+2. Run strict formatting, analysis and tests; fix genuine failures without weakening checks.
 4. Verify the keystore secrets by observing the CI keystore validation step (never print secret values).
 5. Build and download the signed universal and ABI APK artifacts; verify SHA-256 checksums.
 6. Have the owner install the APK over the prior app build and test auth deep links and core flows on a physical Android device.
