@@ -252,7 +252,7 @@ class _WelcomeState extends ConsumerState<Welcome> {
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
-                      builder: (_) => accountScreen(context),
+                      builder: (_) => const AccountScreen(),
                     ),
                   ),
                   child: Text(
@@ -282,7 +282,7 @@ class AccountEntry extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (authStartupError != null) {
-    return Scaffold(
+      return Scaffold(
       appBar: AppBar(title: const Text('Account unavailable')),
       body: Center(
         child: Padding(
@@ -290,8 +290,8 @@ class AccountEntry extends StatelessWidget {
           child: Text(authStartupError!),
         ),
       ),
-    );
-  }
+      );
+    }
     return const AccountScreen();
   }
 }
@@ -607,7 +607,7 @@ class SettingsScreen extends ConsumerWidget {
           subtitle: const Text('Sign in, verification and sign out'),
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute<void>(builder: (_) => accountScreen(context)),
+            MaterialPageRoute<void>(builder: (_) => const AccountScreen()),
           ),
         ),
         GlassCard(
