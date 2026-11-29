@@ -6,7 +6,7 @@ class CloudMessaging {
 
   String get userId {
     final id = client.auth.currentUser?.id;
-    if (id == null) throw const AuthException('Sign in required');
+    if (id == null) throw AuthException('Sign in required');
     return id;
   }
 
