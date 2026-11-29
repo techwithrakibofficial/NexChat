@@ -118,16 +118,25 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
         ...inbox.map((row) {
           final conv = row['conversations'] as Map<String, dynamic>?;
           if (conv == null) return const SizedBox.shrink();
+          final members = (conv['conversation_members'] as List<dynamic>? ?? [])
+              .cast<Map<String, dynamic>>();
+          final other = members.where((member) =>
+              member['user_id'] != Supabase.instance.client.auth.currentUser?.id).firstOrNull;
+          final otherProfile = other?['profiles'] as Map<String, dynamic>?;
+          final title = (conv['title'] as String?) ??
+              (otherProfile?['display_name'] as String?) ??
+              (otherProfile?['username'] as String?) ??
+              'Conversation';
           return Card(
             child: ListTile(
               leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-              title: Text((conv['title'] as String?) ?? 'Conversation'),
-              subtitle: const Text('Open secure account conversation'),
+              title: Text(title),
+              subtitle: const Text('Open cloud conversation'),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(context, MaterialPageRoute<void>(
                 builder: (_) => CloudConversationScreen(
                   conversationId: conv['id'] as String,
-                  title: (conv['title'] as String?) ?? 'NexChat',
+                  title: title,
                 ),
               )),
             ),
@@ -153,11 +162,32 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
         leading: const CircleAvatar(child: Icon(Icons.person)),
         title: Text((user['display_name'] as String?) ?? 'NexChat user'),
         subtitle: Text('@${user['username'] ?? 'user'}'),
-        trailing: IconButton(
-          tooltip: 'Send friend request',
-          icon: const Icon(Icons.person_add_alt_1),
-          onPressed: () => runAction(() => api.sendFriendRequest(user['id'] as String)),
-        ),
+        trailing: Wrap(children: [
+          IconButton(
+            tooltip: 'Send friend request',
+            icon: const Icon(Icons.person_add_alt_1),
+            onPressed: () => runAction(() => api.sendFriendRequest(user['id'] as String)),
+          ),
+          IconButton(
+            tooltip: 'Start chat with accepted friend',
+            icon: const Icon(Icons.chat_outlined),
+            onPressed: () async {
+              try {
+                final id = await api.openDirectConversation(user['id'] as String);
+                if (!mounted) return;
+                await Navigator.push(context, MaterialPageRoute<void>(
+                  builder: (_) => CloudConversationScreen(
+                    conversationId: id,
+                    title: (user['display_name'] as String?) ?? 'NexChat',
+                  ),
+                ));
+                await refresh();
+              } catch (_) {
+                if (mounted) setState(() => error = 'Accept this user’s friend request first. Then start the chat.');
+              }
+            },
+          ),
+        ]),
       ))),
       const Divider(height: 32),
       const Text('Friend requests', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
