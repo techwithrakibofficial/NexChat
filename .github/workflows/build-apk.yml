@@ -38,6 +38,34 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Generate and commit Android runner if absent
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org com.nexchat --project-name nexchat --no-pub /tmp/nexchat_runner
+            cp -R /tmp/nexchat_runner/android ./android
+            python3 tool/configure_android.py
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add android
+            git commit -m "build(android): commit Flutter Android runner"
+            git push origin "HEAD:${BRANCH}"
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded
+
       - name: Require persistent release signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -52,9 +80,8 @@ jobs:
               exit 1
             fi
           done
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/nexchat-release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/nexchat-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-          cp "$RUNNER_TEMP/nexchat-release.jks" "$RUNNER_TEMP/release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
           python3 - <<'PY'
           import os
           from pathlib import Path
@@ -67,42 +94,10 @@ jobs:
               'keyPassword': os.environ['KEY_PASSWORD'],
           }
           Path(os.environ['RUNNER_TEMP'] + '/key.properties').write_text(''.join(f'{key}={esc(value)}\n' for key, value in values.items()))
-          PYY
-
-      - name: Generate Android runner once and commit it
-        env:
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if [ ! -d android ]; then
-            flutter create --platforms=android --org com.nexchat --project-name nexchat --no-pub /tmp/nexchat_runner
-            cp -R /tmp/nexchat_runner/android ./android
-            cp "$RUNNER_TEMP/key.properties" android/key.properties
-            cp "$RUNNER_TEMP/release.jks" android/release.jks
-            python3 tool/configure_android.py
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add android
-            git commit -m "build(android): commit Flutter Android runner"
-            git push origin "HEAD:${BRANCH}"
-          else
-            cp "$RUNNER_TEMP/key.properties" android/key.properties
-            cp "$RUNNER_TEMP/release.jks" android/release.jks
-            python3 tool/configure_android.py
-          fi
-
-      - name: Install Flutter dependencies
-        run: flutter pub get
-
-      - name: Verify Dart formatting
-        run: dart format --output=none --set-exit-if-changed lib test
-
-      - name: Analyze
-        run: flutter analyze --fatal-infos --fatal-warnings
-
-      - name: Unit and widget tests
-        run: flutter test --reporter expanded
+          PY
+          cp "$RUNNER_TEMP/key.properties" android/key.properties
+          cp "$RUNNER_TEMP/release.jks" android/release.jks
+          python3 tool/configure_android.py
 
       - name: Build universal and ABI APKs
         run: |
