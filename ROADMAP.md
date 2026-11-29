@@ -4,8 +4,8 @@
 - [ ] Commit the Flutter Android runner; stop regenerating it after bootstrap.
 - [ ] Configure stable release signing from GitHub Actions secrets.
 - [ ] Enforce formatting, static analysis and tests as blocking CI checks.
-- [ ] Establish design tokens and reusable glass primitives.
-- [ ] Maintain HANDOFF.md and this roadmap.
+- [x] Establish centralized design tokens for color, spacing, radii, motion and typography.
+- [x] Maintain HANDOFF.md and this roadmap.
 - Done-check: CI green; signed APK installs over the previous build without uninstall.
 
 ## Phase 1 — Accounts and profiles
