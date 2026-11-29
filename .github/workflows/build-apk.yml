@@ -1,59 +1,118 @@
 name: Build NexChat APK
+
 on:
   push:
-    branches: [main]
+    branches: [main, phase-0-foundation]
     tags: ['v*']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: write
+
 concurrency:
   group: nexchat-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
+
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.32.8'
           channel: stable
           cache: true
-      # Generate native boilerplate using precisely the same pinned SDK.
-      - name: Generate Android runner
+
+      - name: Prepare formatted sources and Android Gradle wrapper
+        env:
+          BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          flutter create --platforms=android --org com.nexchat --project-name nexchat --no-pub /tmp/nexchat_runner
-          cp -R /tmp/nexchat_runner/android ./android
-      - name: Optional persistent release signing
+          set -euo pipefail
+          if [ ! -f android/gradlew ] || [ ! -f android/gradle/wrapper/gradle-wrapper.jar ]; then
+            flutter create --platforms=android --org com.nexchat --project-name nexchat --no-pub /tmp/nexchat_runner
+            cp /tmp/nexchat_runner/android/gradlew android/gradlew
+            cp /tmp/nexchat_runner/android/gradlew.bat android/gradlew.bat
+            mkdir -p android/gradle/wrapper
+            cp /tmp/nexchat_runner/android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/
+            cp /tmp/nexchat_runner/android/gradle/wrapper/gradle-wrapper.properties android/gradle/wrapper/
+            chmod +x android/gradlew
+            sed -i '/^gradle-wrapper.jar$/d; /^\/gradlew$/d; /^\/gradlew.bat$/d' android/.gitignore
+          fi
+          python3 tool/configure_android.py
+          dart format lib test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lib test android
+          git add -f android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: format Dart sources and track Android wrapper"
+            git pull --rebase origin "${BRANCH}"
+            git push origin "HEAD:${BRANCH}"
+          fi
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Verify Dart formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Analyze
+        run: flutter analyze --fatal-infos --fatal-warnings
+
+      - name: Unit and widget tests
+        run: flutter test --reporter expanded
+
+      - name: Require persistent release signing secrets
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/release.jks
-            python3 - <<'PY'
+          set -euo pipefail
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required repository Actions secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          python3 - <<'PY'
           import os
           from pathlib import Path
-          def esc(s):
-              return s.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r').replace('=', '\\=').replace(':', '\\:')
-          keys = {'storeFile': 'release.jks', 'storePassword': os.environ['KEYSTORE_PASSWORD'], 'keyAlias': os.environ['KEY_ALIAS'], 'keyPassword': os.environ['KEY_PASSWORD']}
-          Path('android/key.properties').write_text(''.join(k + '=' + esc(v) + '\n' for k, v in keys.items()))
+          def esc(value):
+              return value.replace('\\', '\\\\').replace('\n', '\\n').replace('\r', '\\r').replace('=', '\\=').replace(':', '\\:')
+          values = {
+              'storeFile': 'release.jks',
+              'storePassword': os.environ['KEYSTORE_PASSWORD'],
+              'keyAlias': os.environ['KEY_ALIAS'],
+              'keyPassword': os.environ['KEY_PASSWORD'],
+          }
+          Path(os.environ['RUNNER_TEMP'] + '/key.properties').write_text(''.join(f'{key}={esc(value)}\n' for key, value in values.items()))
           PY
-          fi
+          cp "$RUNNER_TEMP/key.properties" android/key.properties
+          cp "$RUNNER_TEMP/release.jks" android/release.jks
           python3 tool/configure_android.py
-      - run: flutter pub get
-      - run: dart format lib test
-      - run: flutter analyze
-      - run: flutter test
+
       - name: Build universal and ABI APKs
         run: |
+          set -euo pipefail
           flutter build apk --release
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/NexChat-v0.1.0-${GITHUB_RUN_NUMBER}.apk"
@@ -61,20 +120,21 @@ jobs:
           cp build/app/outputs/flutter-apk/app-*-release.apk dist/
           cd dist
           sha256sum *.apk > SHA256SUMS.txt
+
       - uses: actions/upload-artifact@v4
         with:
           name: NexChat-APKs
           path: dist/
-      - name: Publish downloadable APK
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish downloadable APK release
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/'))
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: NexChat Auth Preview • Build ${{ github.run_number }}
+          name: NexChat Foundation • Build ${{ github.run_number }}
           body: |
-            Supabase email signup/login, confirmation, password reset, encrypted session storage; offline demo chats.
-            Online messaging, Google login, calls and E2EE are not enabled.
-            Auth email redirects require com.nexchat.app://auth/callback in the Supabase redirect allowlist.
-            Device authentication and visual verification remain pending.
-            Download NexChat-v0.1.0-*.apk for universal installation.
-            Without signing secrets this uses a temporary debug certificate; future builds may require uninstalling (deletes local messages).
+            Phase 0 foundation build. Release APKs use the repository's persistent signing key.
+            Cloud messaging, profiles, calls and push notifications are not enabled.
           files: dist/*
