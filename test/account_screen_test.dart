@@ -37,7 +37,9 @@ void main() {
     await Supabase.instance.dispose();
   });
 
-  testWidgets('Invalid sign-in form stays local without an auth request', (tester) async {
+  testWidgets('Invalid sign-in form stays local without an auth request', (
+    tester,
+  ) async {
     await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
@@ -48,56 +50,68 @@ void main() {
 
   testWidgets('Auth rejection is shown; form allows retry', (tester) async {
     await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
-    await tester.enterText(find.byType(TextFormField).at(0), 'person@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'person@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(1), 'wrong-password');
     await tester.ensureVisible(find.text('Sign in'));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(requests, 1);
     expect(find.text('Invalid login credentials'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
   });
 
-  testWidgets('Guided sign-up advances through name, email and password on a small screen', (tester) async {
-    tester.view.physicalSize = const Size(360, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'Guided sign-up advances through name, email and password on a small screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
 
-    await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
-    final signup = find.ancestor(
-      of: find.text('New to NexChat? Create an account'),
-      matching: find.byType(TextButton),
-    );
-    await tester.ensureVisible(signup);
-    await tester.pumpAndSettle();
-    await tester.tap(signup);
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
+      final signup = find.ancestor(
+        of: find.text('New to NexChat? Create an account'),
+        matching: find.byType(TextButton),
+      );
+      await tester.ensureVisible(signup);
+      await tester.pumpAndSettle();
+      await tester.tap(signup);
+      await tester.pumpAndSettle();
 
-    expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.text('Step 1 of 3'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).at(0), 'Rakib');
-    await tester.enterText(find.byType(TextFormField).at(1), 'Chowdhury');
-    final continueButton = find.ancestor(
-      of: find.text('Continue'),
-      matching: find.byType(FilledButton),
-    );
-    await tester.ensureVisible(continueButton);
-    await tester.pumpAndSettle();
-    await tester.tap(continueButton);
-    await tester.pumpAndSettle();
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(find.text('Step 1 of 3'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField).at(0), 'Rakib');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Chowdhury');
+      final continueButton = find.ancestor(
+        of: find.text('Continue'),
+        matching: find.byType(FilledButton),
+      );
+      await tester.ensureVisible(continueButton);
+      await tester.pumpAndSettle();
+      await tester.tap(continueButton);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 2 of 3'), findsOneWidget);
-    expect(find.byType(TextFormField), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField).first, 'person@example.com');
-    await tester.ensureVisible(continueButton);
-    await tester.pumpAndSettle();
-    await tester.tap(continueButton);
-    await tester.pumpAndSettle();
+      expect(find.text('Step 2 of 3'), findsOneWidget);
+      expect(find.byType(TextFormField), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'person@example.com',
+      );
+      await tester.ensureVisible(continueButton);
+      await tester.pumpAndSettle();
+      await tester.tap(continueButton);
+      await tester.pumpAndSettle();
 
-    expect(find.text('Step 3 of 3'), findsOneWidget);
-    expect(find.byType(TextFormField), findsNWidgets(2));
-    expect(find.text('Create account'), findsOneWidget);
-    expect(requests, 0);
-    expect(tester.takeException(), isNull);
-  });
+      expect(find.text('Step 3 of 3'), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(2));
+      expect(find.text('Create account'), findsOneWidget);
+      expect(requests, 0);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }
