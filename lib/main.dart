@@ -104,7 +104,7 @@ class NexChat extends ConsumerWidget {
               )
             : child!,
       ),
-      home: const Welcome(),
+      home: const AccountEntry(),
     );
   }
 }
@@ -276,8 +276,12 @@ class _WelcomeState extends ConsumerState<Welcome> {
   }
 }
 
-Widget accountScreen(BuildContext context) {
-  if (authStartupError != null) {
+class AccountEntry extends StatelessWidget {
+  const AccountEntry({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    if (authStartupError != null) {
     return Scaffold(
       appBar: AppBar(title: const Text('Account unavailable')),
       body: Center(
@@ -288,12 +292,8 @@ Widget accountScreen(BuildContext context) {
       ),
     );
   }
-  return AccountScreen(
-    onDemo: () => Navigator.of(context).pushAndRemoveUntil(
-      MaterialPageRoute<void>(builder: (_) => const Home()),
-      (_) => false,
-    ),
-  );
+    return const AccountScreen();
+  }
 }
 
 class Home extends ConsumerStatefulWidget {
