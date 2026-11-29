@@ -38,7 +38,7 @@ void main() {
   testWidgets('Invalid form stays local without an auth request', (
     tester,
   ) async {
-    await tester.pumpWidget(MaterialApp(home: AccountScreen(onDemo: () {})));
+    await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a valid email address'), findsOneWidget);
@@ -47,7 +47,7 @@ void main() {
   });
 
   testWidgets('Auth rejection is shown; form allows retry', (tester) async {
-    await tester.pumpWidget(MaterialApp(home: AccountScreen(onDemo: () {})));
+    await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
     await tester.enterText(
       find.byType(TextFormField).at(0),
       'person@example.com',
@@ -71,7 +71,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(home: AccountScreen(onDemo: () {})));
+    await tester.pumpWidget(MaterialApp(home: const AccountScreen()));
     await tester.ensureVisible(find.text('New here? Create an account'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('New here? Create an account'));
