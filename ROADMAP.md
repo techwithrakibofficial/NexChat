@@ -17,9 +17,10 @@
 - [x] Block-aware friendship checks and accepted-friend-only direct conversation RPC.
 - [x] Conversation membership RLS, message RLS and private media bucket policies.
 - [x] Cloud inbox, realtime text message stream and send UI.
+- [x] Add static SQL migration validation and pgTAP schema/RLS smoke tests.
 - [ ] Apply migration to staging Supabase and run SQL/RLS negative tests.
 - [ ] Two-account device test for signup, confirmation, friends, direct messages and logout.
-- [ ] Add automated database integration tests and abuse/rate controls.
+- [ ] Execute pgTAP and negative cross-user tests against staging; add abuse/rate controls.
 
 ## Phase 2 — Reliable messaging
 - [ ] SQLite cache, retryable offline outbox and reconnect sync.

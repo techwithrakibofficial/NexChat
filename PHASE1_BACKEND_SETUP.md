@@ -29,10 +29,10 @@ The app currently supports email/password sign-up, sign-in, confirmation resend,
 ## 3. Security model in the migration
 
 - Profile reads are limited to authenticated users; users can update only their own profile.
-- Friend requests are visible to their sender/recipient; request creation checks self-targeting and blocks.
+- Friend requests are visible to their sender/recipient; request creation checks self-targeting, pending-only initial state and blocks. A canonical pair index prevents reversed duplicates.
 - Blocks are controlled by the blocking user.
 - Conversation and message reads are scoped to conversation membership.
-- Message inserts require the authenticated sender to be a member.
+- Message inserts require the authenticated sender to be a member and reject sends after a mutual block. Direct message UPDATE is revoked until a constrained edit RPC exists.
 - Direct conversations are created through the authenticated `create_direct_conversation(uuid)` RPC only after an accepted friend request and mutual block check.
 - Friend request decisions use `respond_to_friend_request(uuid, boolean)`; authenticated clients have direct UPDATE revoked on the request table.
 - The block-check helper only evaluates pairs containing the authenticated caller, avoiding arbitrary block-status lookups.
@@ -60,6 +60,7 @@ The cloud inbox, user search/friend request UI, profile edit UI and real-time te
 - [x] App entry now opens the account screen; no Explore Demo action is exposed.
 - [x] Offline demo shortcut removed from the account screen.
 - [x] Initial profile, friendship, block, conversation, membership, message and private-media schema added.
+- [x] Static migration-safety checks and pgTAP schema/RLS smoke tests added.
 - [ ] Hosted Supabase migration applied and verified.
 - [x] Flutter cloud inbox, people/friend request, profile edit and real-time text chat integration added to source (backend execution pending).
 - [ ] Two-account acceptance tests.

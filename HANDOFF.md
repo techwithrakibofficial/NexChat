@@ -16,10 +16,12 @@ Updated: 2026-11-29
 - Added migration for profiles, friend requests, blocks, conversations, membership, messages and private chat-media bucket.
 - RLS scopes conversation and message access to members. Direct conversation RPC checks for an accepted friend request and mutual block status.
 - Friend request response uses a constrained RPC; direct table updates are revoked for authenticated clients.
+- Migration hardening limits new requests to pending state, prevents reversed duplicate friend pairs, blocks sends after a mutual block and revokes unrestricted message updates.
+- Static migration validation and pgTAP schema/RLS smoke tests are included.
 - README, ROADMAP and backend setup documentation updated.
 
 ## CI
-- Earlier Run #40 on commit `8ccaf16` passed format, analyze and unit/widget tests; signed APK compilation was still running at the last check.
+- Run #51 exposed a missing Dart async import and lint findings. Run #52 passed format, analyze, unit/widget tests and entered signed APK compilation. The next batched commit requires a fresh CI run.
 - Cloud chat integration commits after Run #40 require a fresh CI run. Do not infer those commits are built or tested from the earlier run.
 - Release APK signature verification with Android apksigner and physical device install/update remain pending.
 
@@ -27,7 +29,7 @@ Updated: 2026-11-29
 The migration `supabase/migrations/202611290001_phase1_social_messaging.sql` is committed but has NOT been applied to the hosted Supabase project. Use a disposable staging project first. Follow `PHASE1_BACKEND_SETUP.md`. Never put service_role keys in the client, GitHub files or chat.
 
 ## Not complete / do not claim
-- Hosted database migration and automated SQL/RLS negative tests.
+- Hosted database migration and execution of pgTAP tests against staging.
 - Real two-account end-to-end verification.
 - Offline cache/outbox, delivery/read receipts, typing/presence, media UI, push, groups, calls and E2EE.
 - Independent security review or production readiness.

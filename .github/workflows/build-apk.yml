@@ -65,6 +65,9 @@ jobs:
             git push origin "HEAD:${BRANCH}"
           fi
 
+      - name: Validate Supabase migration safety
+        run: python3 -m unittest tool/test_supabase_migration.py
+
       - name: Install Flutter dependencies
         run: flutter pub get
 

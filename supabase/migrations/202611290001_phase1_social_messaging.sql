@@ -77,6 +77,8 @@ create index if not exists messages_conversation_created_idx
   on public.messages(conversation_id, created_at desc);
 create index if not exists friend_requests_receiver_status_idx
   on public.friend_requests(receiver_id, status, created_at desc);
+create unique index if not exists friend_requests_unique_unordered_pair_idx
+  on public.friend_requests(least(sender_id, receiver_id), greatest(sender_id, receiver_id));
 create index if not exists profiles_username_search_idx
   on public.profiles using btree(username);
 
@@ -154,16 +156,12 @@ grant execute on function public.is_blocked_between(uuid, uuid) to authenticated
 drop policy if exists "users send own friend requests" on public.friend_requests;
 create policy "users send own friend requests" on public.friend_requests
 for insert to authenticated with check (
-  sender_id = (select auth.uid()) and receiver_id <> (select auth.uid())
+  sender_id = (select auth.uid())
+  and receiver_id <> (select auth.uid())
+  and status = 'pending'
   and not public.is_blocked_between((select auth.uid()), receiver_id)
 );
 drop policy if exists "request recipient responds" on public.friend_requests;
-create policy "request recipient responds" on public.friend_requests
-for update to authenticated using (receiver_id = (select auth.uid()) or sender_id = (select auth.uid()))
-with check (
-  (receiver_id = (select auth.uid()) and status in ('accepted','declined'))
-  or (sender_id = (select auth.uid()) and status = 'cancelled')
-);
 
 drop policy if exists "users manage own blocks" on public.user_blocks;
 create policy "users manage own blocks" on public.user_blocks
@@ -197,20 +195,21 @@ create policy "members send as self" on public.messages
 for insert to authenticated with check (
   sender_id = (select auth.uid())
   and public.is_conversation_member(conversation_id)
+  and not exists (
+    select 1
+    from public.conversation_members peer
+    where peer.conversation_id = messages.conversation_id
+      and peer.user_id <> (select auth.uid())
+      and public.is_blocked_between((select auth.uid()), peer.user_id)
+  )
 );
 drop policy if exists "sender edits own messages" on public.messages;
-create policy "sender edits own messages" on public.messages
-for update to authenticated using (
-  sender_id = (select auth.uid()) and public.is_conversation_member(conversation_id)
-)
-with check (
-  sender_id = (select auth.uid()) and public.is_conversation_member(conversation_id)
-);
+revoke update on public.messages from authenticated;
 
 -- Friend-request decisions are made through a constrained RPC so a client
 -- cannot rewrite participants or other immutable request fields.
 create or replace function public.respond_to_friend_request(request_id uuid, accept_request boolean)
-returns void language plpgsql security definer set search_path = '' as $
+returns void language plpgsql security definer set search_path = '' as $$
 declare
   request_row public.friend_requests%rowtype;
 begin
@@ -226,7 +225,7 @@ begin
     set status = case when accept_request then 'accepted' else 'declined' end
     where id = request_id;
 end;
-$;
+$$;
 revoke all on function public.respond_to_friend_request(uuid, boolean) from public;
 grant execute on function public.respond_to_friend_request(uuid, boolean) to authenticated;
 revoke update on public.friend_requests from authenticated;
