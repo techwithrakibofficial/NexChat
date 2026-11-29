@@ -51,11 +51,12 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
         profile = values[2] as Map<String, dynamic>;
       });
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error =
               'Could not load cloud data. Confirm the Phase 1 Supabase migration is applied, then retry.',
         );
+      }
     } finally {
       if (mounted) setState(() => busy = false);
     }
@@ -64,17 +65,19 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
   Future<void> findUsers(String value) async {
     try {
       final result = await api.searchUsers(value);
-      if (mounted)
+      if (mounted) {
         setState(() {
           users = result;
           error = null;
         });
+      }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error =
               'User search is unavailable. Check your connection and database setup.',
         );
+      }
     }
   }
 
@@ -83,11 +86,12 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
       await action();
       await refresh();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error =
               'Action could not be completed. Check the connection and account permissions.',
         );
+      }
     }
   }
 
@@ -253,11 +257,12 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
                       );
                       await refresh();
                     } catch (_) {
-                      if (mounted)
+                      if (mounted) {
                         setState(
                           () => error =
                               'Accept this user’s friend request first. Then start the chat.',
                         );
+                      }
                     }
                   },
                 ),
@@ -392,11 +397,12 @@ class _CloudHomeScreenState extends State<CloudHomeScreen> {
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
                 await refresh();
               } catch (_) {
-                if (mounted)
+                if (mounted) {
                   setState(
                     () => error =
                         'Profile could not be saved. Username may already be taken.',
                   );
+                }
               }
             },
             child: const Text('Save'),
@@ -461,11 +467,12 @@ class _CloudConversationScreenState extends State<CloudConversationScreen> {
       await api.sendMessage(widget.conversationId, body);
       input.clear();
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => error =
               'Message could not be sent. Verify conversation membership and Supabase migration.',
         );
+      }
     } finally {
       if (mounted) setState(() => sending = false);
     }
@@ -480,17 +487,20 @@ class _CloudConversationScreenState extends State<CloudConversationScreen> {
           child: StreamBuilder<List<Map<String, dynamic>>>(
             stream: api.messageStream(widget.conversationId),
             builder: (context, snapshot) {
-              if (snapshot.hasError)
+              if (snapshot.hasError) {
                 return const Center(
                   child: Text('Messages are unavailable. Check backend setup.'),
                 );
-              if (!snapshot.hasData)
+              }
+              if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
+              }
               final rows = snapshot.data!;
-              if (rows.isEmpty)
+              if (rows.isEmpty) {
                 return const Center(
                   child: Text('Say hello to start this conversation.'),
                 );
+              }
               return ListView.builder(
                 padding: const EdgeInsets.all(16),
                 itemCount: rows.length,
