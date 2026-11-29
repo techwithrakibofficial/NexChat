@@ -13,20 +13,31 @@ void main() {
     requests = 0;
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
-      url: 'https://example.supabase.co', anonKey: 'test-public-key', debug: false,
+      url: 'https://example.supabase.co',
+      anonKey: 'test-public-key',
+      debug: false,
       httpClient: MockClient((request) async {
         requests++;
-        return http.Response('{"error":"invalid_grant","error_description":"Invalid login credentials"}', 400,
-          headers: {'content-type': 'application/json'});
+        return http.Response(
+          '{"error":"invalid_grant","error_description":"Invalid login credentials"}',
+          400,
+          headers: {'content-type': 'application/json'},
+        );
       }),
       authOptions: const FlutterAuthClientOptions(
-        localStorage: EmptyLocalStorage(), autoRefreshToken: false, detectSessionInUri: false,
+        localStorage: EmptyLocalStorage(),
+        autoRefreshToken: false,
+        detectSessionInUri: false,
       ),
     );
   });
-  tearDown(() async { await Supabase.instance.dispose(); });
+  tearDown(() async {
+    await Supabase.instance.dispose();
+  });
 
-  testWidgets('Invalid form stays local without an auth request', (tester) async {
+  testWidgets('Invalid form stays local without an auth request', (
+    tester,
+  ) async {
     await tester.pumpWidget(MaterialApp(home: AccountScreen(onDemo: () {})));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
@@ -37,17 +48,25 @@ void main() {
 
   testWidgets('Auth rejection is shown; form allows retry', (tester) async {
     await tester.pumpWidget(MaterialApp(home: AccountScreen(onDemo: () {})));
-    await tester.enterText(find.byType(TextFormField).at(0), 'person@example.com');
+    await tester.enterText(
+      find.byType(TextFormField).at(0),
+      'person@example.com',
+    );
     await tester.enterText(find.byType(TextFormField).at(1), 'wrong-password');
     await tester.ensureVisible(find.text('Sign in'));
     await tester.tap(find.text('Sign in'));
     await tester.pumpAndSettle();
     expect(requests, 1);
     expect(find.text('Invalid login credentials'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNotNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNotNull,
+    );
   });
 
-  testWidgets('Small screen with keyboard scrolls to account actions', (tester) async {
+  testWidgets('Small screen with keyboard scrolls to account actions', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
     tester.view.viewInsets = const FakeViewPadding(bottom: 280);
