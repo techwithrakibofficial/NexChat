@@ -21,7 +21,7 @@ Updated: 2026-11-29
 - README, ROADMAP and backend setup documentation updated.
 
 ## CI
-- Run #51 exposed a missing Dart async import and lint findings. Run #52 passed format, analyze, unit/widget tests and entered signed APK compilation. The next batched commit requires a fresh CI run.
+- Run #51 failed on the initial account-routing compile/lint pass. Run #52 was a successful push build of the Phase 0 merge on `main`, not this Phase 1 branch. Phase 1 now has a dedicated push trigger so each batched branch push receives its own full verification.
 - Cloud chat integration commits after Run #40 require a fresh CI run. Do not infer those commits are built or tested from the earlier run.
 - Release APK signature verification with Android apksigner and physical device install/update remain pending.
 
