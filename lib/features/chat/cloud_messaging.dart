@@ -32,7 +32,9 @@ class CloudMessaging {
   Future<List<Map<String, dynamic>>> incomingRequests() async {
     final rows = await client
         .from('friend_requests')
-        .select('id, sender_id, status, created_at, profiles!friend_requests_sender_id_fkey(username, display_name)')
+        .select(
+          'id, sender_id, status, created_at, profiles!friend_requests_sender_id_fkey(username, display_name)',
+        )
         .eq('receiver_id', userId)
         .eq('status', 'pending')
         .order('created_at', ascending: false);
@@ -77,11 +79,14 @@ class CloudMessaging {
     required String username,
     required String bio,
   }) async {
-    await client.from('profiles').update({
-      'display_name': displayName.trim(),
-      'username': username.trim().toLowerCase(),
-      'bio': bio.trim(),
-    }).eq('id', userId);
+    await client
+        .from('profiles')
+        .update({
+          'display_name': displayName.trim(),
+          'username': username.trim().toLowerCase(),
+          'bio': bio.trim(),
+        })
+        .eq('id', userId);
   }
 
   Stream<List<Map<String, dynamic>>> messageStream(String conversationId) {

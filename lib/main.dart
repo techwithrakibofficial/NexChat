@@ -291,11 +291,14 @@ class _AccountEntryState extends State<AccountEntry> {
   void initState() {
     super.initState();
     if (authStartupError == null) {
-      subscription = Supabase.instance.client.auth.onAuthStateChange.listen((_) {
-        if (mounted) setState(() {});
-      }, onError: (Object _) {
-        if (mounted) setState(() {});
-      });
+      subscription = Supabase.instance.client.auth.onAuthStateChange.listen(
+        (_) {
+          if (mounted) setState(() {});
+        },
+        onError: (Object _) {
+          if (mounted) setState(() {});
+        },
+      );
     }
   }
 
