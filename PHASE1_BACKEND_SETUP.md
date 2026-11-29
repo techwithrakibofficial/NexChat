@@ -1,6 +1,6 @@
 # NexChat Phase 1 backend setup
 
-This branch removes the onboarding/demo entry route and adds the first RLS-protected Supabase social-messaging schema. **The migration is not applied to the hosted Supabase project by this repository change.** Do not treat cloud messaging as live until the database setup and two-account tests below pass.
+This branch removes the onboarding/demo entry route, connects the authenticated app to cloud inbox/people/profile/text-chat UI, and adds the first RLS-protected Supabase social-messaging schema. **The migration is not applied to the hosted Supabase project by this repository change.** Do not treat cloud messaging as live until the database setup and two-account tests below pass.
 
 ## 1. Apply the database migration
 
@@ -33,14 +33,16 @@ The app currently supports email/password sign-up, sign-in, confirmation resend,
 - Blocks are controlled by the blocking user.
 - Conversation and message reads are scoped to conversation membership.
 - Message inserts require the authenticated sender to be a member.
-- Direct conversations are created through the authenticated `create_direct_conversation(uuid)` RPC.
+- Direct conversations are created through the authenticated `create_direct_conversation(uuid)` RPC only after an accepted friend request and mutual block check.
+- Friend request decisions use `respond_to_friend_request(uuid, boolean)`; authenticated clients have direct UPDATE revoked on the request table.
+- The block-check helper only evaluates pairs containing the authenticated caller, avoiding arbitrary block-status lookups.
 - Media is stored in a private bucket and object access is checked against the conversation UUID in the first path segment.
 
 This is a first backend schema, not a completed security certification. Before production, add automated SQL/RLS tests for cross-user reads/writes, friendship state transitions, block behavior, membership changes, media MIME/size validation and abuse/rate limits. Review SQL against the deployed Supabase/Postgres version.
 
 ## 4. What is not implemented yet
 
-This commit does not yet connect Flutter chat UI to the new tables. The existing local chat implementation remains in source but is no longer reachable from the app's initial route. Real-time message UI, user search/friend request screens, profile editing, media upload UI, push notifications, group chat, calls and end-to-end encryption remain pending. Do not advertise these as available.
+The cloud inbox, user search/friend request UI, profile edit UI and real-time text chat UI are now connected in Flutter source. They will work only after this migration is applied to the same Supabase project configured in the app. The legacy local chat implementation remains in source but is no longer reachable from the app's authenticated route. Offline cache/outbox, delivery/read receipts, typing/presence, media picker/upload UI, push notifications, group chat, calls and end-to-end encryption remain pending. Do not advertise these as available.
 
 ## 5. Required acceptance tests
 
@@ -49,7 +51,8 @@ This commit does not yet connect Flutter chat UI to the new tables. The existing
 - Confirm user A cannot read or modify user B's private conversation or messages using the anon client.
 - Confirm a non-member cannot read a conversation or its media.
 - Confirm a blocked pair cannot create a direct conversation.
-- Confirm valid members can create a direct conversation and exchange messages after the Flutter chat integration lands.
+- Confirm a direct conversation cannot be created before friendship acceptance; after acceptance, confirm both members can exchange real-time messages.
+- Confirm a user cannot use the block-check helper to inspect relationships between two unrelated third-party accounts.
 - Verify all migrations and tests against a disposable staging Supabase project before production.
 
 ## Current delivery status
@@ -58,5 +61,6 @@ This commit does not yet connect Flutter chat UI to the new tables. The existing
 - [x] Offline demo shortcut removed from the account screen.
 - [x] Initial profile, friendship, block, conversation, membership, message and private-media schema added.
 - [ ] Hosted Supabase migration applied and verified.
-- [ ] Flutter cloud chat integration and two-account acceptance tests.
+- [x] Flutter cloud inbox, people/friend request, profile edit and real-time text chat integration added to source (backend execution pending).
+- [ ] Two-account acceptance tests.
 - [ ] Independent security review and production release approval.
