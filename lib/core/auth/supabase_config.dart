@@ -6,7 +6,7 @@ abstract final class SupabaseConfig {
   );
   static const publishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
-    defaultValue: 'sb_publishable_MmxYK69yA_vOYf89BwyYVA_PtCrgFoR',
+    defaultValue: 'sb_publishable_yzi2JjQ3y2TMYefwS6Sd_A_J-qM8DGY',
   );
   static const callback = 'com.nexchat.app://auth/callback';
 }
