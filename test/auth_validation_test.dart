@@ -8,9 +8,18 @@ void main() {
     }
     expect(validateEmail(' person@example.com '), isNull);
   });
-  test('New password requires 12 characters; spaces are not trimmed', () {
+
+  test('New password requires at least 12 characters', () {
     expect(validateNewPassword('short'), isNotNull);
     expect(validateNewPassword('twelveChars!'), isNull);
     expect(validateNewPassword(' a long passphrase '), isNull);
+    expect(validateNewPassword('            '), isNotNull);
+  });
+
+  test('Names are required, bounded and reject control or markup chars', () {
+    expect(validatePersonName(''), isNotNull);
+    expect(validatePersonName('Rakib'), isNull);
+    expect(validatePersonName('A' * 51), isNotNull);
+    expect(validatePersonName('<script>'), isNotNull);
   });
 }
