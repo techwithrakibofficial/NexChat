@@ -33,11 +33,12 @@ class _AccountScreenState extends State<AccountScreen> {
         if (mounted) setState(() {});
       },
       onError: (Object _) {
-        if (mounted)
+        if (mounted) {
           _message(
             'Your session could not refresh. Check your connection.',
             error: true,
           );
+        }
       },
     );
   }
