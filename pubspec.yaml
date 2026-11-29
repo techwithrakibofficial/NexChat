@@ -1,5 +1,5 @@
 name: nexchat
-description: NexChat liquid glass offline messaging sandbox.
+description: NexChat account-first cloud messaging foundation.
 publish_to: none
 version: 0.1.0+1
 environment:
