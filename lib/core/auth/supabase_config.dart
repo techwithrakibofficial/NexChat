@@ -1,8 +1,8 @@
 abstract final class SupabaseConfig {
-  // Public client configuration. Never place service-role keys here.
+  // Public project URL and publishable client key. Never place service-role keys here.
   static const url = String.fromEnvironment(
     'SUPABASE_URL',
-    defaultValue: 'https://erzskhvcktygussqblbu.supabase.co',
+    defaultValue: 'https://ldmfrxntidppcyvzsbns.supabase.co',
   );
   static const publishableKey = String.fromEnvironment(
     'SUPABASE_PUBLISHABLE_KEY',
