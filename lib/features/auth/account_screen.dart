@@ -1,15 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../core/auth/supabase_config.dart';
 import '../../core/design_system/glass.dart';
 import 'auth_validation.dart';
 
-/// Account operations stay separate from the offline sample conversations.
 class AccountScreen extends StatefulWidget {
-  const AccountScreen({super.key, required this.onDemo});
-  final VoidCallback onDemo;
-
+  const AccountScreen({super.key});
   @override
   State<AccountScreen> createState() => _AccountScreenState();
 }
@@ -19,28 +17,25 @@ class _AccountScreenState extends State<AccountScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
-  final _name = TextEditingController();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
   late final StreamSubscription<AuthState> _subscription;
   final _auth = Supabase.instance.client.auth;
-  bool _signup = false;
-  bool _busy = false;
-  bool _obscure = true;
+  bool _signup = false, _busy = false, _obscure = true, _error = false;
+  int _step = 0;
   String? _notice;
-  bool _error = false;
 
   @override
   void initState() {
     super.initState();
     _subscription = _auth.onAuthStateChange.listen(
       (_) {
-        if (mounted) {
-          setState(() {});
-        }
+        if (mounted) setState(() {});
       },
       onError: (Object _) {
         if (mounted) {
           _message(
-            'Session could not refresh. Check your connection.',
+            'Your session could not refresh. Check your connection.',
             error: true,
           );
         }
@@ -54,15 +49,29 @@ class _AccountScreenState extends State<AccountScreen> {
     _email.dispose();
     _password.dispose();
     _confirm.dispose();
-    _name.dispose();
+    _firstName.dispose();
+    _lastName.dispose();
     super.dispose();
   }
 
   void _message(String text, {bool error = false}) {
+    if (!mounted) return;
     setState(() {
       _notice = text;
       _error = error;
     });
+  }
+
+  String _networkMessage(Object exception) {
+    final details = exception.toString().toLowerCase();
+    if (exception is SocketException ||
+        exception is TimeoutException ||
+        details.contains('failed host lookup') ||
+        details.contains('socketexception') ||
+        details.contains('name or service not known')) {
+      return 'NexChat could not reach the account server. Check your internet connection. If other apps work, the server address may need to be corrected.';
+    }
+    return 'Something went wrong. Please try again.';
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -75,48 +84,65 @@ class _AccountScreenState extends State<AccountScreen> {
     try {
       await action();
     } on AuthException catch (e) {
-      if (mounted) {
-        _message(e.message, error: true);
-      }
-    } catch (_) {
-      if (mounted) {
-        _message(
-          'Unable to connect. Check your internet and try again.',
-          error: true,
-        );
-      }
+      _message(e.message, error: true);
+    } catch (e) {
+      _message(_networkMessage(e), error: true);
     } finally {
-      if (mounted) {
-        setState(() => _busy = false);
-      }
+      if (mounted) setState(() => _busy = false);
     }
   }
 
-  Future<void> _submit() async {
-    if (!(_form.currentState?.validate() ?? false)) return;
+  bool _validateCurrentStep() => _form.currentState?.validate() ?? false;
+
+  Future<void> _continueSignup() async {
+    if (!_validateCurrentStep()) return;
+    if (_step < 2) {
+      setState(() {
+        _step++;
+        _notice = null;
+      });
+      return;
+    }
     await _run(() async {
-      if (_signup) {
-        final result = await _auth.signUp(
-          email: _email.text.trim(),
-          password: _password.text,
-          data: {'display_name': _name.text.trim()},
-          emailRedirectTo: SupabaseConfig.callback,
+      final first = _firstName.text.trim();
+      final last = _lastName.text.trim();
+      final result = await _auth.signUp(
+        email: _email.text.trim(),
+        password: _password.text,
+        data: {
+          'first_name': first,
+          'last_name': last,
+          'display_name': '$first $last'.trim(),
+        },
+        emailRedirectTo: SupabaseConfig.callback,
+      );
+      if (!mounted) return;
+      _password.clear();
+      _confirm.clear();
+      if (result.session == null) {
+        setState(() {
+          _signup = false;
+          _step = 0;
+        });
+        _message(
+          'Your details are saved. Check your email and confirm your address before signing in.',
         );
-        if (!mounted) return;
-        _password.clear();
-        _confirm.clear();
-        if (result.session == null) {
-          _message('Check your email to confirm your account, then sign in.');
-        }
       } else {
-        await _auth.signInWithPassword(
-          email: _email.text.trim(),
-          password: _password.text,
-        );
-        if (!mounted) return;
-        _password.clear();
-        _confirm.clear();
+        _message('Your NexChat account is ready.');
       }
+    });
+  }
+
+  Future<void> _signIn() async {
+    if (!_validateCurrentStep()) return;
+    await _run(() async {
+      await _auth.signInWithPassword(
+        email: _email.text.trim(),
+        password: _password.text,
+      );
+      if (!mounted) return;
+      _password.clear();
+      _confirm.clear();
     });
   }
 
@@ -131,17 +157,187 @@ class _AccountScreenState extends State<AccountScreen> {
         _email.text.trim(),
         redirectTo: SupabaseConfig.callback,
       );
-      if (mounted) {
-        _message(
-          'If this account exists, a password reset email will arrive. Open its link on this phone.',
-        );
-      }
+      _message(
+        'If this account exists, a password reset email will arrive. Open its link on this phone.',
+      );
     });
   }
+
+  Future<void> _resendConfirmation() async {
+    final error = validateEmail(_email.text);
+    if (error != null) {
+      _message(error, error: true);
+      return;
+    }
+    await _run(() async {
+      await _auth.resend(
+        type: OtpType.signup,
+        email: _email.text.trim(),
+        emailRedirectTo: SupabaseConfig.callback,
+      );
+      _message('Confirmation requested. Check your inbox and spam folder.');
+    });
+  }
+
+  void _toggleMode() {
+    setState(() {
+      _signup = !_signup;
+      _step = 0;
+      _notice = null;
+      _password.clear();
+      _confirm.clear();
+    });
+    _form.currentState?.reset();
+  }
+
+  Widget _nameField(
+    TextEditingController controller,
+    String label,
+    TextInputAction action,
+  ) => TextFormField(
+    controller: controller,
+    enabled: !_busy,
+    textCapitalization: TextCapitalization.words,
+    textInputAction: action,
+    autofillHints: const [AutofillHints.name],
+    validator: validatePersonName,
+    decoration: InputDecoration(labelText: label),
+  );
+
+  Widget _signupStep() {
+    switch (_step) {
+      case 0:
+        return Column(
+          key: const ValueKey('signup-name-step'),
+          children: [
+            _nameField(_firstName, 'First name', TextInputAction.next),
+            const SizedBox(height: 14),
+            _nameField(_lastName, 'Last name', TextInputAction.done),
+            const SizedBox(height: 12),
+            const Text(
+              'Use the name your friends will recognize. You can update your profile later.',
+            ),
+          ],
+        );
+      case 1:
+        return Column(
+          key: const ValueKey('signup-email-step'),
+          children: [
+            TextFormField(
+              controller: _email,
+              enabled: !_busy,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.done,
+              autocorrect: false,
+              autofillHints: const [AutofillHints.email],
+              validator: validateEmail,
+              decoration: const InputDecoration(
+                labelText: 'Email address',
+                prefixIcon: Icon(Icons.alternate_email),
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'We will send a confirmation link to this address. You can sign in after confirming it.',
+            ),
+          ],
+        );
+      default:
+        return Column(
+          key: const ValueKey('signup-password-step'),
+          children: [
+            TextFormField(
+              controller: _password,
+              enabled: !_busy,
+              obscureText: _obscure,
+              autocorrect: false,
+              enableSuggestions: false,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: validateNewPassword,
+              decoration: InputDecoration(
+                labelText: 'Create password',
+                helperText: 'Use at least 12 characters.',
+                prefixIcon: const Icon(Icons.lock_outline),
+                suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(
+                    _obscure
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _confirm,
+              enabled: !_busy,
+              obscureText: true,
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (value) =>
+                  value != _password.text ? 'Passwords do not match' : null,
+              decoration: const InputDecoration(
+                labelText: 'Confirm password',
+                prefixIcon: Icon(Icons.verified_user_outlined),
+              ),
+            ),
+          ],
+        );
+    }
+  }
+
+  Widget _signInFields() => Column(
+    children: [
+      TextFormField(
+        controller: _email,
+        enabled: !_busy,
+        keyboardType: TextInputType.emailAddress,
+        textInputAction: TextInputAction.next,
+        autocorrect: false,
+        autofillHints: const [AutofillHints.email],
+        validator: validateEmail,
+        decoration: const InputDecoration(
+          labelText: 'Email address',
+          prefixIcon: Icon(Icons.alternate_email),
+        ),
+      ),
+      const SizedBox(height: 14),
+      TextFormField(
+        controller: _password,
+        enabled: !_busy,
+        obscureText: _obscure,
+        autocorrect: false,
+        enableSuggestions: false,
+        autofillHints: const [AutofillHints.password],
+        validator: (value) =>
+            (value?.isEmpty ?? true) ? 'Enter your password' : null,
+        decoration: InputDecoration(
+          labelText: 'Password',
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            tooltip: _obscure ? 'Show password' : 'Hide password',
+            onPressed: () => setState(() => _obscure = !_obscure),
+            icon: Icon(
+              _obscure
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
     final user = _auth.currentUser;
+    final title = _signup
+        ? const ['Your name', 'Your email', 'Secure your account'][_step]
+        : 'Welcome back';
     return Scaffold(
       appBar: AppBar(title: const Text('NexChat Account')),
       body: SafeArea(
@@ -149,6 +345,7 @@ class _AccountScreenState extends State<AccountScreen> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.all(24),
               children: [
                 GlassCard(
@@ -178,7 +375,7 @@ class _AccountScreenState extends State<AccountScreen> {
                         ),
                         const SizedBox(height: 16),
                         const Text(
-                          'Account connected. Conversations are still an offline demo and are shared on this device. Online messaging is not enabled yet.',
+                          'Your account is signed in. Cloud messaging availability depends on the backend setup.',
                         ),
                         const SizedBox(height: 20),
                         OutlinedButton(
@@ -186,180 +383,94 @@ class _AccountScreenState extends State<AccountScreen> {
                               ? null
                               : () => _run(() async {
                                   await _auth.signOut();
-                                  if (mounted) {
-                                    _message(
-                                      'Signed out. Offline demo messages remain on this device.',
-                                    );
-                                  }
+                                  _message('You have been signed out.');
                                 }),
                           child: const Text('Sign out'),
                         ),
                       ] else ...[
                         Text(
-                          _signup ? 'Create your space' : 'Welcome back',
+                          title,
                           style: Theme.of(context).textTheme.headlineMedium,
                         ),
                         const SizedBox(height: 8),
-                        const Text(
-                          'Sign in securely with your email and password.',
+                        Text(
+                          _signup
+                              ? 'Create your NexChat account in three simple steps.'
+                              : 'Sign in securely with your email and password.',
                         ),
+                        if (_signup) ...[
+                          const SizedBox(height: 20),
+                          Semantics(
+                            label: 'Sign-up step ${_step + 1} of 3',
+                            child: LinearProgressIndicator(
+                              value: (_step + 1) / 3,
+                              minHeight: 6,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Step ${_step + 1} of 3',
+                            textAlign: TextAlign.end,
+                            style: Theme.of(context).textTheme.labelMedium,
+                          ),
+                        ],
                         const SizedBox(height: 24),
                         Form(
                           key: _form,
                           child: AutofillGroup(
-                            child: Column(
-                              children: [
-                                if (_signup) ...[
-                                  TextFormField(
-                                    controller: _name,
-                                    enabled: !_busy,
-                                    textCapitalization:
-                                        TextCapitalization.words,
-                                    autofillHints: const [
-                                      AutofillHints.nickname,
-                                    ],
-                                    decoration: const InputDecoration(
-                                      labelText: 'Display name',
-                                    ),
-                                    validator: (v) =>
-                                        (v?.trim().isEmpty ?? true)
-                                        ? 'Enter your display name'
-                                        : null,
-                                  ),
-                                  const SizedBox(height: 14),
-                                ],
-                                TextFormField(
-                                  controller: _email,
-                                  enabled: !_busy,
-                                  keyboardType: TextInputType.emailAddress,
-                                  textInputAction: TextInputAction.next,
-                                  autocorrect: false,
-                                  autofillHints: const [AutofillHints.email],
-                                  validator: validateEmail,
-                                  decoration: const InputDecoration(
-                                    labelText: 'Email address',
-                                    prefixIcon: Icon(Icons.alternate_email),
-                                  ),
-                                ),
-                                const SizedBox(height: 14),
-                                TextFormField(
-                                  controller: _password,
-                                  enabled: !_busy,
-                                  obscureText: _obscure,
-                                  autocorrect: false,
-                                  enableSuggestions: false,
-                                  autofillHints: [
-                                    _signup
-                                        ? AutofillHints.newPassword
-                                        : AutofillHints.password,
-                                  ],
-                                  validator: _signup
-                                      ? validateNewPassword
-                                      : (v) => (v?.isEmpty ?? true)
-                                            ? 'Enter your password'
-                                            : null,
-                                  decoration: InputDecoration(
-                                    labelText: 'Password',
-                                    prefixIcon: const Icon(Icons.lock_outline),
-                                    suffixIcon: IconButton(
-                                      tooltip: _obscure
-                                          ? 'Show password'
-                                          : 'Hide password',
-                                      onPressed: () =>
-                                          setState(() => _obscure = !_obscure),
-                                      icon: Icon(
-                                        _obscure
-                                            ? Icons.visibility_outlined
-                                            : Icons.visibility_off_outlined,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (_signup) ...[
-                                  const SizedBox(height: 14),
-                                  TextFormField(
-                                    controller: _confirm,
-                                    enabled: !_busy,
-                                    obscureText: true,
-                                    autocorrect: false,
-                                    enableSuggestions: false,
-                                    decoration: const InputDecoration(
-                                      labelText: 'Confirm password',
-                                    ),
-                                    validator: (v) => v != _password.text
-                                        ? 'Passwords do not match'
-                                        : null,
-                                  ),
-                                ],
-                              ],
-                            ),
+                            child: _signup ? _signupStep() : _signInFields(),
                           ),
                         ),
                         const SizedBox(height: 20),
                         FilledButton(
-                          onPressed: _busy ? null : _submit,
+                          onPressed: _busy
+                              ? null
+                              : (_signup ? _continueSignup : _signIn),
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(double.infinity, 54),
                           ),
-                          child: Text(_signup ? 'Create account' : 'Sign in'),
+                          child: Text(
+                            _signup
+                                ? (_step == 2 ? 'Create account' : 'Continue')
+                                : 'Sign in',
+                          ),
                         ),
+                        if (_signup && _step > 0)
+                          TextButton(
+                            onPressed: _busy
+                                ? null
+                                : () => setState(() => _step--),
+                            child: const Text('Back'),
+                          ),
                         TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () {
-                                  setState(() {
-                                    _signup = !_signup;
-                                    _notice = null;
-                                    _password.clear();
-                                    _confirm.clear();
-                                  });
-                                  _form.currentState?.reset();
-                                },
+                          onPressed: _busy ? null : _toggleMode,
                           child: Text(
                             _signup
                                 ? 'Already have an account? Sign in'
-                                : 'New here? Create an account',
+                                : 'New to NexChat? Create an account',
                           ),
                         ),
-                        if (!_signup)
+                        if (!_signup) ...[
                           TextButton(
                             onPressed: _busy ? null : _reset,
                             child: const Text('Forgot password?'),
                           ),
-                        if (_signup)
                           TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () {
-                                    final error = validateEmail(_email.text);
-                                    if (error != null) {
-                                      _message(error, error: true);
-                                      return;
-                                    }
-                                    _run(() async {
-                                      await _auth.resend(
-                                        type: OtpType.signup,
-                                        email: _email.text.trim(),
-                                        emailRedirectTo:
-                                            SupabaseConfig.callback,
-                                      );
-                                      if (mounted) {
-                                        _message(
-                                          'Confirmation requested. Check your inbox and spam folder.',
-                                        );
-                                      }
-                                    });
-                                  },
+                            onPressed: _busy ? null : _resendConfirmation,
                             child: const Text('Resend confirmation email'),
                           ),
+                        ],
                       ],
-                      if (_busy)
+                      if (_busy) ...[
+                        const SizedBox(height: 12),
                         const LinearProgressIndicator(
-                          semanticsLabel: 'Connecting to your account',
+                          semanticsLabel: 'Working on your account',
                         ),
+                      ],
                       if (_notice != null)
                         Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          padding: const EdgeInsets.only(top: 16),
                           child: Semantics(
                             liveRegion: true,
                             child: Text(
@@ -372,11 +483,6 @@ class _AccountScreenState extends State<AccountScreen> {
                             ),
                           ),
                         ),
-                      const Divider(height: 32),
-                      OutlinedButton(
-                        onPressed: _busy ? null : widget.onDemo,
-                        child: const Text('Explore offline demo'),
-                      ),
                     ],
                   ),
                 ),

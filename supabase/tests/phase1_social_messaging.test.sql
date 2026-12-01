@@ -1,0 +1,17 @@
+begin;
+select plan(13);
+select has_table('public', 'profiles', 'profiles table exists');
+select has_table('public', 'friend_requests', 'friend requests table exists');
+select has_table('public', 'user_blocks', 'blocks table exists');
+select has_table('public', 'conversations', 'conversations table exists');
+select has_table('public', 'conversation_members', 'membership table exists');
+select has_table('public', 'messages', 'messages table exists');
+select ok((select relrowsecurity from pg_class where oid = 'public.profiles'::regclass), 'profiles RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.friend_requests'::regclass), 'friend request RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.user_blocks'::regclass), 'blocks RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.conversations'::regclass), 'conversation RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.conversation_members'::regclass), 'membership RLS enabled');
+select ok((select relrowsecurity from pg_class where oid = 'public.messages'::regclass), 'message RLS enabled');
+select has_function('public', 'create_direct_conversation', array['uuid'], 'direct conversation RPC exists');
+select * from finish();
+rollback;

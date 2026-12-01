@@ -7,6 +7,16 @@ String? validateEmail(String? value) {
 }
 
 String? validateNewPassword(String? value) {
-  if ((value ?? '').length < 12) return 'Use at least 12 characters';
+  final password = value ?? '';
+  if (password.length < 12) return 'Use at least 12 characters';
+  if (password.trim().isEmpty) return 'Password cannot contain only spaces';
+  return null;
+}
+
+String? validatePersonName(String? value) {
+  final name = value?.trim() ?? '';
+  if (name.isEmpty) return 'This field is required';
+  if (name.length > 50) return 'Use 50 characters or fewer';
+  if (RegExp(r'[\u0000-\u001F<>]').hasMatch(name)) return 'Enter a valid name';
   return null;
 }

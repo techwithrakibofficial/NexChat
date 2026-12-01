@@ -2,10 +2,10 @@ name: Build NexChat APK
 
 on:
   push:
-    branches: [main, phase-0-foundation]
+    branches: [main, phase-0-foundation, phase-1-auth-first-foundation, phase-2-receipts-presence-foundation]
     tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, phase-1-auth-first-foundation]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +38,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
       - name: Prepare formatted sources and Android Gradle wrapper
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
@@ -54,6 +57,7 @@ jobs:
             sed -i '/^gradle-wrapper.jar$/d; /^\/gradlew$/d; /^\/gradlew.bat$/d' android/.gitignore
           fi
           python3 tool/configure_android.py
+          dart fix --apply .
           dart format lib test
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -65,8 +69,8 @@ jobs:
             git push origin "HEAD:${BRANCH}"
           fi
 
-      - name: Install Flutter dependencies
-        run: flutter pub get
+      - name: Validate Supabase migration safety
+        run: python3 -m unittest tool/test_supabase_migration.py
 
       - name: Verify Dart formatting
         run: dart format --output=none --set-exit-if-changed lib test

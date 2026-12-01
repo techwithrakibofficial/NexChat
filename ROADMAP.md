@@ -1,74 +1,52 @@
 # NexChat Roadmap
 
 ## Phase 0 — Foundation
+- [x] Flutter Android runner and Gradle wrapper tracked.
+- [x] Persistent release-signing secrets configured by owner; CI key validation passed.
+- [x] Strict Dart format, analyze and unit/widget test CI gates.
+- [x] Design tokens and project handoff documentation.
+- [x] Phase 0 CI/build verification and PR #1 merge into `main` (merge commit `8268ae7431aeadd4327ea65bc69be97b8409f51c`).
+- [x] Universal and ABI APK build plus SHA-256 checksum and JAR/v1 signature checks.
+- [ ] Physical-device install/update and app-data retention test.
+- [ ] Full Android apksigner v2/v3 verification for the current Phase 1 artifact.
 
-- [x] Establish centralized design tokens and project handoff/roadmap documentation.
-- [x] Configure persistent release-signing repository Actions secrets (owner confirmed all four names are set; CI validation passed).
-- [x] Add strict Dart formatting, Flutter analysis and unit/widget test gates.
-- [x] Generate and track the Android runner/Gradle wrapper in CI when missing.
-- [x] Obtain a green CI run: GitHub Actions run #33 (`46235873990`) passed formatting, analysis, tests, signing-secret validation and APK build.
-- [x] Produce universal and ABI APKs and verify their SHA-256 checksums.
-- [x] Verify APK JAR/v1 signatures using `jarsigner -verify`.
-- [x] Merge Phase 0 PR #1 into `main` (merge commit `8268ae7431aeadd4327ea65bc69be97b8409f51c`).
-- [ ] Install the signed APK on a physical Android device and complete smoke tests.
-- [ ] Verify install-over-update without uninstalling, including app-data retention.
-- [ ] Obtain a separate successful CI run against the merged `main` commit.
-- Done-check: CI/build gates green, signed APKs and checksums verified, and physical-device install/update checklist passed.
+## Phase 1 — Account-first cloud foundation
+- [x] Replace onboarding/demo start route with Supabase account entry.
+- [x] Secure auth session storage, sign-up/sign-in, confirmation resend, reset and logout.
+- [x] Profiles table, unique username constraint, editable display name/username/bio.
+- [x] User search and friend request send/accept/decline UI.
+- [x] Block-aware friendship checks and accepted-friend-only direct conversation RPC.
+- [x] Conversation membership RLS, message RLS and private media bucket policies.
+- [x] Cloud inbox, realtime text message stream and send UI.
+- [x] Static SQL migration validation and pgTAP schema/RLS smoke tests.
+- [ ] Apply migration to staging Supabase and run SQL/RLS negative tests.
+- [ ] Two-account device test for signup, confirmation, friends, direct messages and logout.
+- [ ] Execute pgTAP and negative cross-user tests against staging; add abuse/rate controls.
 
-## Phase 1 — Accounts and profiles
+## Phase 2 — Reliable messaging
+- [ ] SQLite cache, retryable offline outbox and reconnect sync.
+- [ ] Sent/delivered/read receipts, typing and presence.
+- [ ] Message edit/delete, reply, reactions, forwarding, search and pagination.
+- [ ] Group conversations and role management.
 
-- [ ] Auth gate; profiles table and membership-safe RLS.
-- [ ] Editable username, display name, bio and avatar.
-- [ ] Private avatar storage and unique username constraint.
-- Done-check: two real accounts with profile photos.
+## Phase 3 — Media and notifications
+- [ ] Photo/video/file/voice upload, compression, progress, retry and secure viewers.
+- [ ] FCM through a trusted server/Edge Function and notification channels.
+- [ ] Private avatar/media storage validation and signed URL lifecycle.
 
-## Phase 2 — Friends and direct chat
+## Phase 4 — Calls
+- [ ] WebRTC voice/video, authenticated signaling, STUN/TURN and call history.
+- [ ] Verify calls across mobile data and Wi-Fi.
 
-- [ ] User search and friend request lifecycle, including block.
-- [ ] Conversations, UUID messages, membership RLS and Realtime.
-- [ ] SQLite cache, migrations and retryable outbox.
-- [ ] Sent/delivered/read state and typing groundwork.
-- Done-check: two devices chat live; queued offline messages send after reconnect.
-
-## Phase 3 — Message power
-
-- [ ] Unbounded edit, delete-for-everyone and delete-for-me.
-- [ ] Reply by message ID, reactions, forwarding, search and pagination.
-- [ ] Date separators and unread counts.
-- Done-check: deleting an old message removes it on both devices.
-
-## Phase 4 — Media
-
-- [ ] Photos, files, voice notes and video with compression, progress and retry.
-- [ ] Private storage, thumbnails and viewers.
-- Done-check: every media type sends and plays on the other phone.
-
-## Phase 5 — Push and presence
-
-- [ ] FCM via Supabase Edge Function, notification channels, typing, online and last seen.
-- Done-check: message notification arrives with app closed.
-
-## Phase 6 — Sign-in and groups
-
-- [ ] Google sign-in.
-- [ ] Choose and approve an SMS provider before phone auth.
-- [ ] Group conversations and admin roles.
-- Done-check: Google account and three-person group chat.
-
-## Phase 7 — Calls
-
-- [ ] WebRTC voice/video, Supabase signaling, STUN/TURN and call log.
-- Done-check: call connects across mobile data and Wi-Fi.
-
-## Phase 8 — Hardening
-
-- [ ] Complete Bangla, low-end performance, app lock and RLS review.
-- [ ] Crash handling and release checklist.
-- Done-check: real-device checklist passes.
+## Phase 5 — Security and production hardening
+- [ ] End-to-end encryption protocol design, key verification, multi-device lifecycle and independent review.
+- [ ] App lock, MFA/provider selection, crash reporting and abuse monitoring.
+- [ ] Full Bangla localization, accessibility, low-end performance and tablet layout.
+- [ ] Complete release and privacy review.
 
 ## Guardrails
-
-- Server is source of truth; SQLite is cache/outbox.
-- UUID identifiers, RLS on every backend table, private storage and signed URLs.
+- Supabase is the server source of truth; SQLite becomes cache/outbox only.
+- UUID identifiers, RLS on every user-data table, private storage and server-authorized operations.
+- No service-role key in client apps.
 - No fake release data or unsupported security claims.
-- Ask for owner approval before any paid service or quota-expanding action.
+- Paid providers/quotas require owner approval.
