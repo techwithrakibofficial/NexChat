@@ -49,7 +49,7 @@ class MigrationSafetyTests(unittest.TestCase):
 class MessagingPresenceMigrationTests(unittest.TestCase):
     def test_dollar_quotes_are_balanced(self):
         self.assertEqual(PHASE2.count("$") % 2, 0)
-        self.assertNotRegex(PHASE2, r"(?m)\bas\s+\$(?!\$\$)")
+        self.assertNotRegex(PHASE2, r"(?m)\bas\s+\$(?!\$)")
 
     def test_receipts_have_rls_and_read_only_client_access(self):
         self.assertIn("alter table public.message_receipts enable row level security;", PHASE2)
