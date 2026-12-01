@@ -49,7 +49,7 @@ class MigrationSafetyTests(unittest.TestCase):
 class MessagingPresenceMigrationTests(unittest.TestCase):
     def test_dollar_quotes_are_balanced(self):
         self.assertEqual(PHASE2.count("$") % 2, 0)
-        self.assertNotRegex(PHASE2, r"(?m)\\bas\\s+\\$(?!\\$)")
+        self.assertNotRegex(PHASE2, r"(?m)\bas\s+\$(?!\$\$)")
 
     def test_receipts_have_rls_and_read_only_client_access(self):
         self.assertIn("alter table public.message_receipts enable row level security;", PHASE2)
@@ -62,7 +62,7 @@ class MessagingPresenceMigrationTests(unittest.TestCase):
         self.assertIn("public.is_conversation_member(message_row.conversation_id)", PHASE2)
 
     def test_receipt_status_is_monotonic(self):
-        self.assertRegex(PHASE2, r"(?is)when public\\.message_receipts\\.status = 'read' then 'read'.*?when excluded\\.status = 'read' then 'read'")
+        self.assertRegex(PHASE2, r"(?is)when public\.message_receipts\.status = 'read' then 'read'.*?when excluded\.status = 'read' then 'read'")
 
     def test_typing_state_is_member_scoped_and_expires(self):
         self.assertIn("alter table public.conversation_typing enable row level security;", PHASE2)
