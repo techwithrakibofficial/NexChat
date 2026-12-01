@@ -2,10 +2,10 @@ name: Build NexChat APK
 
 on:
   push:
-    branches: [main, phase-0-foundation, phase-1-auth-first-foundation]
+    branches: [main, phase-0-foundation, phase-1-auth-first-foundation, phase-2-receipts-presence-foundation]
     tags: ['v*']
   pull_request:
-    branches: [main]
+    branches: [main, phase-1-auth-first-foundation]
   workflow_dispatch:
 
 permissions:

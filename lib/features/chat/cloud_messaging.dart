@@ -110,5 +110,59 @@ class CloudMessaging {
     });
   }
 
+  /// Marks a message as delivered or read for the current recipient.
+  /// The database RPC enforces conversation membership and prevents senders
+  /// from acknowledging their own messages.
+  Future<void> acknowledgeMessage(
+    String messageId, {
+    required bool read,
+  }) async {
+    await client.rpc(
+      'set_message_receipt',
+      params: {
+        'target_message_id': messageId,
+        'receipt_status': read ? 'read' : 'delivered',
+      },
+    );
+  }
+
+  /// Realtime receipt updates for a single message.
+  Stream<List<Map<String, dynamic>>> receiptStream(String messageId) {
+    return client
+        .from('message_receipts')
+        .stream(primaryKey: ['message_id', 'user_id'])
+        .eq('message_id', messageId)
+        .map((rows) => List<Map<String, dynamic>>.from(rows));
+  }
+
+  /// Publishes a short-lived typing lease. The server caps each lease at
+  /// eight seconds, so clients must renew it while the user is typing.
+  Future<void> setTyping(String conversationId, bool isTyping) async {
+    await client.rpc(
+      'set_conversation_typing',
+      params: {'target_conversation_id': conversationId, 'is_typing': isTyping},
+    );
+  }
+
+  /// Realtime typing state. Expired leases are filtered on the client too.
+  Stream<List<Map<String, dynamic>>> typingStream(String conversationId) {
+    return client
+        .from('conversation_typing')
+        .stream(primaryKey: ['conversation_id', 'user_id'])
+        .eq('conversation_id', conversationId)
+        .map((rows) {
+          final now = DateTime.now().toUtc();
+          return rows
+              .where((row) {
+                final expires = DateTime.tryParse(
+                  row['expires_at'] as String? ?? '',
+                );
+                return expires != null && expires.isAfter(now);
+              })
+              .map((row) => Map<String, dynamic>.from(row))
+              .toList();
+        });
+  }
+
   Future<void> signOut() => client.auth.signOut();
 }
