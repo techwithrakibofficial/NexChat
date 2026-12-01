@@ -140,10 +140,7 @@ class CloudMessaging {
   Future<void> setTyping(String conversationId, bool isTyping) async {
     await client.rpc(
       'set_conversation_typing',
-      params: {
-        'target_conversation_id': conversationId,
-        'is_typing': isTyping,
-      },
+      params: {'target_conversation_id': conversationId, 'is_typing': isTyping},
     );
   }
 
